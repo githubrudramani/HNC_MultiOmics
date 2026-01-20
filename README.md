@@ -15,4 +15,4 @@ Contains R scripts used to filter the data, run differential expression (DE) ana
 
 ### References
 
-Buss, Lauren, et al. (scince or nature.com)
+Buss, Lauren, et al. (science or nature.com)
