@@ -45,8 +45,64 @@ ggplot(f, aes(x = `-log10(FDR)`, y = reorder(Pathways,`-log10(FDR)` ),
 
 ggsave("Jan11_2026/plots/wgcna/significant_pathways_turquoise.pdf", width = 7, height = 4)
 
+# Combined the matched featured
+# Load annotation file
+df1 = read.csv("Jan11_2026/data/wgcna/pathways/Turquoise_module_sig_hub_RED_molecules/MetaboAnalyst_result_pathway.csv")
+## mapped file
+a1 = read.csv("Jan11_2026/data/wgcna/pathways/Turquoise_module_sig_hub_RED_molecules/jointpa_matched_features.csv")
+# Match and add the matched_features column
+matched_features <- a1$matched_features[match(df1$X, a1$X)]
+# Insert matched_features right after X column
+# Find the position of X column
+x_pos <- which(names(df1) == "X")
+
+# Create new df1 with matched_features after X
+df1_ <- data.frame(
+  df1[, 1:x_pos, drop = FALSE],
+  matched_features = matched_features,
+  df1[, (x_pos + 1):ncol(df1), drop = FALSE]
+)
+write.csv(df1_, "Jan11_2026/data/wgcna/pathways/Turquoise_module_sig_hub_RED_molecules/MetaboAnalyst_result_pathway_withMatchedFeature.csv")
+
+# Now Turquoise Blue modue
+df2 = read.csv("Jan11_2026/data/wgcna/pathways/Turquoise_module_sig_hub_BLUE_molecules/MetaboAnalyst_result_pathway.csv")
+## mapped file
+a2 = read.csv("Jan11_2026/data/wgcna/pathways/Turquoise_module_sig_hub_BLUE_molecules/jointpa_matched_features.csv")
+# Match and add the matched_features column
+matched_features <- a2$matched_features[match(df2$X, a2$X)]
+# Insert matched_features right after X column
+# Find the position of X column
+x_pos <- which(names(df2) == "X")
+
+# Create new df1 with matched_features after X
+df2_ <- data.frame(
+  df2[, 1:x_pos, drop = FALSE],
+  matched_features = matched_features,
+  df2[, (x_pos + 1):ncol(df2), drop = FALSE]
+)
+
+write.csv(df2_, "Jan11_2026/data/wgcna/pathways/Turquoise_module_sig_hub_BLUE_molecules/MetaboAnalyst_result_pathway_withMatchedFeature.csv")
+
+
 # Load blue module
 df1 = read.csv("Jan11_2026/data/wgcna/pathways/Blue_Module_significant_hub_molecules/MetaboAnalyst_result_pathway.csv")
+## mapped file
+a1 = read.csv("Jan11_2026/data/wgcna/pathways/Blue_Module_significant_hub_molecules/jointpa_matched_features.csv")
+# Match and add the matched_features column
+matched_features <- a1$matched_features[match(df1$X, a1$X)]
+# Insert matched_features right after X column
+# Find the position of X column
+x_pos <- which(names(df1) == "X")
+
+# Create new df1 with matched_features after X
+df1_ <- data.frame(
+  df1[, 1:x_pos, drop = FALSE],
+  matched_features = matched_features,
+  df1[, (x_pos + 1):ncol(df1), drop = FALSE]
+)
+
+write.csv(df1_, "Jan11_2026/data/wgcna/pathways/Blue_Module_significant_hub_molecules/MetaboAnalyst_result_pathway_withMatchedFeature.csv")
+
 dim(df1)
 dim(df1)[1]
 df1$color = rep("red", dim(df1)[1])

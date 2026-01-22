@@ -602,10 +602,11 @@ for (clust in significant_clusters) {
   cat(sprintf("  ✓ Cluster %02d: %s\n", clust, sig_label))
 }
 
+################################################################################
+# COMBINED PLOT - ALL 18 CLUSTERS WITH DIRECTION-BASED COLORS
+################################################################################
 
-# COMBINED PLOT - ALL 18 CLUSTERS WITH SIGNIFICANCE LABELS
-
-cat("\nCreating combined trajectory plot (all 18 clusters)...\n")
+cat("\nCreating combined trajectory plot (all 18 clusters with direction colors)...\n")
 
 # Prepare data for all clusters
 all_clusters_data <- data.frame()
@@ -637,7 +638,33 @@ mean_traj_all <- aggregate(Expression ~ Timepoint + Cluster + Significant,
 mean_traj_all$Timepoint <- factor(mean_traj_all$Timepoint, 
                                   levels = c("UT", "D3", "D14", "D30"))
 
-# Create significance labels for each cluster
+# Determine cluster direction (UP or DOWN) for ALL clusters based on D30 vs UT
+cluster_direction_all <- data.frame()
+for (clust in 1:optimal_k) {
+  clust_data <- mean_traj_all[mean_traj_all$Cluster == clust, ]
+  ut_expr <- clust_data$Expression[clust_data$Timepoint == "UT"]
+  d30_expr <- clust_data$Expression[clust_data$Timepoint == "D30"]
+  
+  direction <- ifelse(d30_expr > ut_expr, "UP", "DOWN")
+  
+  # Line color: RED for significant clusters, BLACK for NS
+  # Text color: RED for significant UP, BLUE for significant DOWN, BLACK for NS
+  is_sig <- combined_stats$Any_Significant[clust]
+  line_color <- ifelse(is_sig, "red", "black")
+  text_color <- ifelse(is_sig, ifelse(direction == "UP", "red", "blue"), "black")
+  
+  cluster_direction_all <- rbind(cluster_direction_all, data.frame(
+    Cluster = clust,
+    Direction = direction,
+    LineColor = line_color,
+    TextColor = text_color
+  ))
+}
+
+# Add direction and colors to mean trajectory data
+mean_traj_all <- merge(mean_traj_all, cluster_direction_all, by = "Cluster")
+
+# Create significance labels for each cluster with direction-based colors
 sig_labels <- data.frame()
 for (clust in 1:optimal_k) {
   sig_comparisons <- c()
@@ -655,12 +682,16 @@ for (clust in 1:optimal_k) {
   cluster_data <- all_clusters_data[all_clusters_data$Cluster == clust, ]
   y_pos <- max(cluster_data$Expression, na.rm = TRUE) * 0.95
   
+  # Get text color from cluster_direction_all
+  text_color <- cluster_direction_all$TextColor[cluster_direction_all$Cluster == clust]
+  
   sig_labels <- rbind(sig_labels, data.frame(
     Cluster = clust,
     Label = label_text,
     x = 2.5,  # Center position
     y = y_pos,
-    Significant = combined_stats$Any_Significant[clust]
+    Significant = combined_stats$Any_Significant[clust],
+    TextColor = text_color
   ))
 }
 
@@ -670,24 +701,24 @@ p_combined <- ggplot() +
   geom_line(data = all_clusters_data,
             aes(x = Timepoint, y = Expression, group = Metabolite),
             color = "gray70", alpha = 0.2, size = 0.3) +
-  # Mean trajectory lines (color by significance)
+  # Black dots for each individual data point
+  geom_point(data = all_clusters_data,
+             aes(x = Timepoint, y = Expression),
+             color = "black", size = 0.5, alpha = 0.3) +
+  # Mean trajectory lines (RED for significant, BLACK for NS)
   geom_line(data = mean_traj_all,
-            aes(x = Timepoint, y = Expression, group = 1, 
-                color = Significant, size = Significant)) +
+            aes(x = Timepoint, y = Expression, group = 1),
+            color = mean_traj_all$LineColor, size = 0.8) +
   geom_point(data = mean_traj_all,
-             aes(x = Timepoint, y = Expression, color = Significant),
-             size = 2) +
+             aes(x = Timepoint, y = Expression),
+             color = mean_traj_all$LineColor, size = 2) +
   # Horizontal line at y=0
   geom_hline(yintercept = 0, linetype = "solid", color = "gray50", size = 0.3) +
-  # Add significance labels
+  # Add significance labels (RED=sig UP, BLUE=sig DOWN, BLACK=NS)
   geom_text(data = sig_labels,
-            aes(x = x, y = y, label = Label, color = Significant),
+            aes(x = x, y = y, label = Label),
+            color = sig_labels$TextColor,
             size = 3.5, fontface = "bold", hjust = 0.5, vjust = 1) +
-  # Color scales
-  scale_color_manual(values = c("FALSE" = "gray40", "TRUE" = "red"),
-                     labels = c("Not Significant", "Significant (p<0.05)")) +
-  scale_size_manual(values = c("FALSE" = 0.8, "TRUE" = 1.2),
-                    labels = c("Not Significant", "Significant (p<0.05)")) +
   # Facet by cluster
   facet_wrap(~ Cluster, ncol = 6, scales = "free_y",
              labeller = labeller(Cluster = function(x) paste0("Cluster ", x))) +
@@ -700,23 +731,21 @@ p_combined <- ggplot() +
     plot.background = element_rect(fill = "white", color = NA),
     strip.text = element_text(face = "bold", size = 9),
     strip.background = element_rect(fill = "gray90", color = NA),
-    axis.line = element_line(color = "black", size = 0.3),
-    legend.position = "bottom"
+    axis.line = element_line(color = "black", size = 0.3)
   ) +
   labs(
     title = "Metabolite Expression Trajectories - All Clusters (RP)",
-    subtitle = "Labels show significant comparisons (D3, D14, D30 vs UT, p<0.05) or NS (not significant)",
+    subtitle = "Significant clusters: RED line. Labels: RED=Up, BLUE=Down, BLACK=NS",
     x = "Sample",
-    y = "Normalized Expression",
-    color = "Significance",
-    size = "Significance"
+    y = "Normalized Expression"
   )
 
 # Save combined plot
 ggsave("Jan11_2026/plots/metabolite/trajectory_all_clusters_combined_RP.pdf",
        plot = p_combined, width = 18, height = 14, device = "pdf")
 
-cat("✓ Combined plot created\n")
+
+
 
 #### COMBINED PLOT - SIGNIFICANT CLUSTERS ONLY (3 COLUMNS) #####
 # COMBINED PLOT - SIGNIFICANT CLUSTERS ONLY (3 COLUMNS)

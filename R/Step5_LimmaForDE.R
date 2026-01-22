@@ -111,7 +111,7 @@ print(paste("Total unique significant genes:", length(sig_genes_unique)))
 # Save normalized data
 norm <- v.DEGList.norm$E
 write.csv(norm, "Jan11_2026/data/RNA/rna_normalized.csv")
-
+library(ggvenn)
 # ============================================
 # Option 2: ggvenn (modern ggplot2 style)
 # ============================================
@@ -266,9 +266,42 @@ pheatmap(norm_all_scaled,
          legend = TRUE)
 dev.off()
 
-# Heatmap for significant genes only
-norm_sig_scaled <- norm_all_scaled[sig_genes_unique, ]
 
+## Plot for top 500 highly varibale genes
+# Calculate variance for each gene
+gene_vars <- apply(norm, 1, var)
+
+# Get top 500 highly variable genes
+top_genes <- names(sort(gene_vars, decreasing = TRUE)[1:500])
+# Heatmap for significant genes only
+norm_hvg_scaled <- norm_all_scaled[top_genes, ]
+# Create heatmap
+dev.off()
+pdf("Jan11_2026/plots/RNA/heatmap_top500_hvg.pdf", width = 4, height = 4)
+pheatmap(norm_hvg_scaled,
+         annotation_col = annotation_col,
+         annotation_colors = ann_colors,
+         annotation_names_col = FALSE,
+         show_rownames = FALSE,
+         show_colnames = TRUE,
+         cluster_rows = TRUE,
+         cluster_cols = FALSE,
+         clustering_distance_rows = "euclidean",
+         clustering_distance_cols = "euclidean",
+         clustering_method = "complete",
+         scale = "none",  # Already scaled
+         color = color,
+         border_color = NA,
+         fontsize = 10,
+         fontsize_row = 6,
+         fontsize_col = 8,
+         annotation_legend = TRUE,
+         legend = TRUE)
+dev.off()
+
+
+## For significant genes
+norm_hvg_scaled <- norm_all_scaled[sig_genes_unique, ]
 pdf("Jan11_2026/plots/RNA/heatmap_significant_genes.pdf", width = 10, height = 12)
 pheatmap(norm_sig_scaled,
          annotation_col = annotation_col,
@@ -290,6 +323,7 @@ pheatmap(norm_sig_scaled,
          annotation_legend = TRUE,
          legend = TRUE)
 dev.off()
+
 
 
 
@@ -402,111 +436,4 @@ p_combined <- plot_grid(p1, p2, p3, ncol = 3, labels = c("A", "B", "C"))
 
 ggsave("Jan11_2026/plots/RNA/volcano_plot_combined.pdf", 
        p_combined, width = 15, height = 4.5)
-
-### Let's clustering with optimal clusters ############
-##############################################
-library(cluster)
-library(pheatmap)
-library(RColorBrewer)
-library(ggplot2)
-
-# ===== 1. SILHOUETTE ANALYSIS TO FIND OPTIMAL k =====
-set.seed(123)
-
-# Calculate distance matrix
-gene_dist <- dist(norm_all_scaled, method = "euclidean")
-
-# Hierarchical clustering
-gene_hclust <- hclust(gene_dist, method = "complete")
-
-# Test different k values
-sil_width <- numeric(24)
-for (k in 2:25) {
-  clusters_temp <- cutree(gene_hclust, k = k)
-  sil_temp <- silhouette(clusters_temp, gene_dist)
-  sil_width[k-1] <- mean(sil_temp[, 3])
-  
-  if (k %% 5 == 0) {
-    cat(sprintf("k=%d: Silhouette = %.4f\n", k, sil_width[k-1]))
-  }
-}
-
-# Find optimal k
-optimal_k <- which.max(sil_width) + 1
-cat(sprintf("\n✓ Optimal k = %d (Silhouette = %.4f)\n", 
-            optimal_k, max(sil_width)))
-
-# Plot silhouette analysis
-pdf("Jan11_2026/plots/RNA/silhouette_analysis.pdf", width = 8, height = 6)
-plot(2:25, sil_width, type = "b", pch = 19, col = "steelblue",
-     xlab = "Number of Clusters (k)",
-     ylab = "Average Silhouette Width",
-     main = "Silhouette Analysis for Optimal k",
-     cex.lab = 1.2, cex.axis = 1.1, cex.main = 1.3, lwd = 2)
-abline(v = optimal_k, col = "red", lty = 2, lwd = 2)
-text(optimal_k, max(sil_width) * 0.95, 
-     paste("Optimal k =", optimal_k), 
-     col = "red", pos = 4, cex = 1.2)
-dev.off()
-
-# ===== 2. CUT TREE AT OPTIMAL k =====
-optimal_k = 4
-gene_clusters <- cutree(gene_hclust, k = optimal_k)
-
-# Calculate silhouette for final clustering
-final_sil <- silhouette(gene_clusters, gene_dist)
-avg_sil <- mean(final_sil[, 3])
-cat(sprintf("Final clustering silhouette width: %.4f\n", avg_sil))
-
-# Plot detailed silhouette
-pdf("Jan11_2026/plots/RNA/silhouette_detailed.pdf", width = 10, height = 8)
-plot(final_sil, col = 1:optimal_k, 
-     main = paste("Silhouette Plot: k =", optimal_k),
-     border = NA, cex.names = 0.8)
-dev.off()
-
-# ===== 3. CREATE CLUSTER ANNOTATION FOR HEATMAP =====
-cluster_annotation <- data.frame(
-  Cluster = factor(paste0("C", gene_clusters)),
-  row.names = rownames(norm_all_scaled)
-)
-
-# ===== 4. ORDER GENES BY CLUSTER =====
-gene_order <- order(gene_clusters)
-norm_all_scaled_ordered <- norm_all_scaled[gene_order, ]
-cluster_annotation_ordered <- data.frame(
-  Cluster = cluster_annotation$Cluster[gene_order],
-  row.names = rownames(norm_all_scaled_ordered)
-)
-
-# ===== 5. DEFINE COLORS =====
-n_clusters <- length(unique(gene_clusters))
-cluster_colors <- list(
-  Cluster = setNames(
-    brewer.pal(min(n_clusters, 12), "Set3")[1:n_clusters],
-    paste0("C", 1:n_clusters)
-  )
-)
-
-# ===== 6. CREATE HEATMAP WITH SILHOUETTE-BASED CLUSTERS =====
-pdf("Jan11_2026/plots/RNA/heatmap_silhouette_genes.pdf", width = 10, height = 12)
-pheatmap(norm_all_scaled_ordered,
-         annotation_col = annotation_col,
-         annotation_row = cluster_annotation_ordered,
-         annotation_colors = c(ann_colors, cluster_colors),
-         annotation_names_col = FALSE,
-         show_rownames = FALSE,
-         show_colnames = FALSE,
-         cluster_rows = FALSE,  # Already ordered by clusters
-         cluster_cols = FALSE,
-         scale = "none",
-         color = color,
-         border_color = NA,
-         gaps_row = cumsum(table(gene_clusters)[unique(gene_clusters[gene_order])]),
-         fontsize = 10,
-         annotation_legend = TRUE,
-         legend = TRUE)
-dev.off()
-
-
 
