@@ -15,4 +15,4 @@ Contains R scripts used to filter the data, run differential expression (DE) ana
 
 ### References
 
-Under review for the publication.
+Currently under review for publication; the repository will be made public upon publication.
