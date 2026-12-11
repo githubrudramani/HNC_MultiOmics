@@ -15,4 +15,17 @@ Contains R scripts used to filter the data, run differential expression (DE) ana
 
 ### References
 
-Currently under review for publication; the repository will be made public upon publication.
+If you use this data or code, please cite:
+
+Buss LG, Pokhrel R, Rheinheimer BA, Oliveira Pessoa DD, Limesand KH, Padi M, Snider JM. **Multi-omics analysis of the salivary gland radiation damage response reveals circadian rhythm alterations during chronic damage.** *Molecular Medicine*. 2026. https://doi.org/10.1186/s10020-026-01689-w
+
+```bibtex
+@article{Buss2026HNCMultiOmics,
+  title   = {Multi-omics analysis of the salivary gland radiation damage response reveals circadian rhythm alterations during chronic damage},
+  author  = {Buss, Lauren G. and Pokhrel, Rudramani and Rheinheimer, Brenna A. and Oliveira Pessoa, Diogo De and Limesand, Kirsten H. and Padi, Megha and Snider, Justin M.},
+  journal = {Molecular Medicine},
+  year    = {2026},
+  doi     = {10.1186/s10020-026-01689-w},
+  url     = {https://link.springer.com/article/10.1186/s10020-026-01689-w}
+}
+```
